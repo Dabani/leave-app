@@ -31,6 +31,16 @@
                             <span class="text-gray-500 font-normal">({{ $leaveRequest->getDurationDescription() }})</span>
                         </dd>
                     </div>
+                    @if($leaveRequest->is_backdated || $leaveRequest->recorder)
+                        <div class="sm:col-span-2 flex flex-wrap gap-2">
+                            @if($leaveRequest->is_backdated)
+                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">Backdated</span>
+                            @endif
+                            @if($leaveRequest->recorder)
+                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-100 text-purple-800">Recorded by {{ $leaveRequest->recorder->name }}</span>
+                            @endif
+                        </div>
+                    @endif
                     <div class="sm:col-span-2">
                         <dt class="text-gray-500">Reason</dt>
                         <dd class="text-gray-900 whitespace-pre-line">{{ $leaveRequest->reason ?: '—' }}</dd>

@@ -107,6 +107,8 @@ Route::middleware(['auth', 'verified', 'staff'])->group(function () {
     Route::post('/admin/reject-leave/{id}',  [LeaveManageController::class, 'rejectLeave'])->name('admin.reject-leave');
     Route::post('/admin/restore-leave/{id}', [LeaveManageController::class, 'restoreLeave'])->name('admin.restore-leave');
     Route::post('/admin/leave/{id}/comment', [LeaveCommentController::class, 'store'])->name('admin.comment');
+    Route::get('/admin/leave/record', [\App\Http\Controllers\Admin\RecordLeaveController::class, 'create'])->name('admin.leave.record');
+    Route::post('/admin/leave/record', [\App\Http\Controllers\Admin\RecordLeaveController::class, 'store'])->name('admin.leave.record.store');
     Route::get('/admin/leave-archive', [\App\Http\Controllers\LeaveArchiveController::class, 'index'])->name('admin.leave-archive');
     Route::post('/admin/leave-archive/{id}/restore', [\App\Http\Controllers\LeaveArchiveController::class, 'restore'])->name('admin.leave-archive.restore');
     Route::get('/admin/export-leave-requests', [LeaveManageController::class, 'exportToExcel'])->name('admin.export-leave-requests');

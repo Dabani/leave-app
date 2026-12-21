@@ -45,6 +45,23 @@ class UpdateLeaveRequestRequest extends FormRequest
                     return;
                 }
 
+                $window   = new \App\Services\LeaveWindowService();
+                $from     = \Carbon\Carbon::parse($this->leave_from);
+                $to       = \Carbon\Carbon::parse($this->leave_to);
+                $existing = \App\Models\LeaveRequest::find($this->route('id'));
+                $startChanged = !$existing || !$existing->leave_from->isSameDay($from) || $existing->leave_type !== $this->leave_type;
+
+                $windowErrors = array_merge(
+                    $startChanged ? $window->backdatingErrors($this->leave_type, $from, $this->reason) : [],
+                    $window->overlapErrors($employee, $from, $to, $existing?->id)
+                );
+                foreach ($windowErrors as $error) {
+                    $validator->errors()->add('leave_validation', $error);
+                }
+                if ($windowErrors) {
+                    return;
+                }
+
                 $validationService = new LeaveValidationService();
                 $result = $validationService->validateLeaveRequest($employee, $this->all());
 

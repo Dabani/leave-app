@@ -276,6 +276,7 @@
 
                     {{-- Admin Actions --}}
                     <div class="flex flex-wrap items-center gap-2 mt-3">
+                        @if($request->is_backdated)<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">Backdated</span>@endif
                         <a href="{{ route('leave-request.show', $request->id) }}" class="text-xs text-indigo-600 hover:underline">Details</a>
                         <x-leave-archive-button :request="$request" />
                     </div>

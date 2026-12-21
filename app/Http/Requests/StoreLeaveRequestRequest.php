@@ -17,7 +17,7 @@ class StoreLeaveRequestRequest extends FormRequest
     {
         return [
             'leave_type' => 'required|string|in:Casual Leave,Sick Leave,Emergency Leave,Study Leave,Maternity Leave,Paternity Leave,Annual Leave,Without Pay',
-            'leave_from' => 'required|date|after_or_equal:today',
+            'leave_from' => 'required|date',
             'leave_to' => 'required|date|after_or_equal:leave_from',
             'reason' => 'nullable|string|max:1000',
             'medical_certificate' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
@@ -48,6 +48,20 @@ class StoreLeaveRequestRequest extends FormRequest
                 
                 if (!$employee) {
                     $validator->errors()->add('employee', 'Employee record not found.');
+                    return;
+                }
+
+                $window = new \App\Services\LeaveWindowService();
+                $from = \Carbon\Carbon::parse($this->leave_from);
+                $to   = \Carbon\Carbon::parse($this->leave_to);
+                $windowErrors = array_merge(
+                    $window->backdatingErrors($this->leave_type, $from, $this->reason),
+                    $window->overlapErrors($employee, $from, $to)
+                );
+                foreach ($windowErrors as $error) {
+                    $validator->errors()->add('leave_validation', $error);
+                }
+                if ($windowErrors) {
                     return;
                 }
 

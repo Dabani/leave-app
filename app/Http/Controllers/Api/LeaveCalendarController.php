@@ -31,7 +31,7 @@ class LeaveCalendarController extends Controller
         // These dates should be blocked because user cannot have overlapping leaves
         $userLeaves = LeaveRequest::where('employee_id', $currentUser->employee->id)
             ->whereIn('status', ['Pending', 'Approved']) // Only pending/approved block the user
-            ->where('leave_to', '>=', now()->subDays(7))
+            ->where('leave_to', '>=', now()->subDays(max(7, (int) config('leave.backdate_max_days'))))
             ->select('id', 'leave_from', 'leave_to', 'leave_type', 'status')
             ->get();
 

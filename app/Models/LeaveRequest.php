@@ -26,6 +26,9 @@ class LeaveRequest extends Model
         'status',
         'comment',
         'medical_certificate',
+        'is_backdated',
+        'recorded_by',
+        'backdate_reason',
         'is_first_attempt',
         'working_days_count',
         'is_out_of_recommended_period',
@@ -41,6 +44,7 @@ class LeaveRequest extends Model
     ];
 
     protected $casts = [
+        'is_backdated' => 'boolean',
         'is_first_attempt'             => 'boolean',
         'is_out_of_recommended_period' => 'boolean',
         'leave_from'                   => 'date',
@@ -105,6 +109,11 @@ class LeaveRequest extends Model
     public function getAttachmentPendingAttribute(): bool
     {
         return $this->leave_type === 'Sick Leave' && empty($this->medical_certificate);
+    }
+
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
     }
 
     public function deleter(): BelongsTo

@@ -36,7 +36,7 @@ class LeaveRequestController extends Controller
     /** Leave request detail page (route leave-request.show had no controller method => 500). */
     public function show(string $id)
     {
-        $leaveRequest = \App\Models\LeaveRequest::with(['employee.user', 'comments.user', 'assessor', 'mpReviewer'])
+        $leaveRequest = \App\Models\LeaveRequest::with(['employee.user', 'comments.user', 'assessor', 'mpReviewer', 'recorder'])
             ->findOrFail($id);
 
         $this->authorize('view', $leaveRequest);
@@ -73,6 +73,10 @@ class LeaveRequestController extends Controller
         // leave_requests.reason is NOT NULL in the live schema, while the form
         // allows it to be empty (ConvertEmptyStringsToNull turns '' into null).
         $data['reason'] = $data['reason'] ?? '';
+
+        $isBackdated = app(\App\Services\LeaveWindowService::class)->isBackdated(\Carbon\Carbon::parse($data['leave_from']));
+        $data['is_backdated']    = $isBackdated;
+        $data['backdate_reason'] = $isBackdated ? $data['reason'] : null;
 
         // Handle medical certificate upload
         if ($request->hasFile('medical_certificate')) {
@@ -176,6 +180,9 @@ class LeaveRequestController extends Controller
 
         $data = $request->validated();
         $data['reason'] = $data['reason'] ?? '';
+        $isBackdated = app(\App\Services\LeaveWindowService::class)->isBackdated(\Carbon\Carbon::parse($data['leave_from']));
+        $data['is_backdated']    = $isBackdated;
+        $data['backdate_reason'] = $isBackdated ? $data['reason'] : null;
 
         // Handle medical certificate upload
         if ($request->hasFile('medical_certificate')) {

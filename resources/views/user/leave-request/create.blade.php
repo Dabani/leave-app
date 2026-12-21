@@ -435,6 +435,8 @@
 
     @push('scripts')
         <script>
+            const BACKDATE_MAX_DAYS = {{ (int) config('leave.backdate_max_days') }};
+            const BACKDATABLE = @json(\App\Services\LeaveWindowService::EMPLOYEE_BACKDATABLE);
             // ─────────────────────────────────────────────────────────────────────────────
             // DATA FROM BLADE
             // ─────────────────────────────────────────────────────────────────────────────
@@ -792,7 +794,7 @@
                 // FROM date picker with user's personal blocked dates and public holidays
                 flatpickrInstances.from = flatpickr("#leave_from", {
                     dateFormat: "Y-m-d",
-                    minDate: "today",
+                    minDate: new Date(Date.now() - BACKDATE_MAX_DAYS * 86400000),
                     disable: [
                         // Disable user's own blocked date ranges (their existing leaves)
                         ...blockedDates.map(range => ({
@@ -849,7 +851,7 @@
                 // TO date picker with user's personal blocked dates and public holidays
                 flatpickrInstances.to = flatpickr("#leave_to", {
                     dateFormat: "Y-m-d",
-                    minDate: "today",
+                    minDate: new Date(Date.now() - BACKDATE_MAX_DAYS * 86400000),
                     disable: [
                         ...blockedDates.map(range => ({
                             from: range.from,
@@ -1003,7 +1005,12 @@
                 const to   = new Date(toVal);
                 const today = new Date(); today.setHours(0,0,0,0);
 
-                if (from < today) errors.push('Start date cannot be in the past.');
+                const earliest = new Date(today.getTime() - BACKDATE_MAX_DAYS * 86400000);
+                if (from < earliest) errors.push('Leave can only be filed up to ' + BACKDATE_MAX_DAYS + ' days after the fact. Please ask HR to record it for you.');
+                else if (from < today) {
+                    if (!BACKDATABLE.includes(leaveType)) errors.push(leaveType + ' must be planned in advance and cannot start in the past.');
+                    else warnings.push('This leave starts in the past (backdated). A reason of at least 10 characters is required and HR will see it flagged.');
+                }
                 if (to < from)    errors.push('End date must be on or after the start date.');
 
                 // ── Check if dates overlap with user's existing leaves ──────────────────
