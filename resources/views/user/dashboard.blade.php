@@ -1,12 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Dashboard') }}
             </h2>
             
             {{-- Search Box in Header --}}
-            <div class="w-96">
+            <div class="w-full sm:w-96">
                 <form method="GET" action="{{ route('dashboard') }}" class="flex gap-2">
                     <div class="flex-1 relative">
                         <input type="text" 

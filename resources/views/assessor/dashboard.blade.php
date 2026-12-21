@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 @if(auth()->user()->isManagingPartner())
                     Managing Partner — Assessment Dashboard
@@ -12,7 +12,7 @@
             </h2>
 
             {{-- Export Button + Quick action buttons for assessors --}}
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
                 {{-- Export to Excel Button --}}
                 <a href="{{ route('assessor.export-leave') }}" 
                    class="inline-flex items-center px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-md hover:bg-emerald-700 transition">
@@ -75,6 +75,19 @@
                     {{ session('error') }}
                 </div>
             @endif
+
+            {{-- Team overview (scoped: HOD = own department, managing partner = company) --}}
+            @php $team = app(\App\Services\DashboardMetrics::class)->forUser(auth()->user()); $tk = $team['kpis']; @endphp
+            <div class="mb-6">
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 mb-2">{{ $team['scope_label'] }}</p>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <x-dash-kpi label="Pending requests" :value="$tk['pending']" tone="amber" />
+                    <x-dash-kpi label="Away today" :value="$tk['on_leave_today']" tone="indigo"
+                                :hint="$team['on_leave_today']->take(3)->map(fn ($l) => $l->employee?->user?->name)->filter()->implode(', ') ?: null" />
+                    <x-dash-kpi label="Certificates due" :value="$tk['certificates_pending']" tone="red" hint="sick leave, no document" />
+                    <x-dash-kpi label="Approved this month" :value="$tk['approved_this_month']" tone="green" />
+                </div>
+            </div>
 
             {{-- Two-column layout for Pending and Assessed --}}
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

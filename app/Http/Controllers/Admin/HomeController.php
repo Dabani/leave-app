@@ -22,40 +22,24 @@ class HomeController extends Controller
         // Total pending leave requests count
         $leaveRequests = LeaveRequest::where('status', 'Pending')->count();
 
-        // Fetch leave applications for the tabbed overview
-        // Get latest 10 of each status (showing 5 in view, but having more for variety)
-        $approvedLeaves = LeaveRequest::with(['employee.user'])
-            ->where('status', 'Approved')
-            ->latest('updated_at')
+        $status = in_array(strtolower((string) request('status')), ['pending', 'approved', 'rejected'], true)
+            ? ucfirst(strtolower(request('status')))
+            : 'Pending';
+
+        $recent = LeaveRequest::with(['employee.user'])
+            ->where('status', $status)
+            ->latest($status === 'Pending' ? 'created_at' : 'updated_at')
             ->limit(10)
             ->get();
 
-        $pendingLeaves = LeaveRequest::with(['employee.user'])
-            ->where('status', 'Pending')
-            ->latest('created_at')
-            ->limit(10)
-            ->get();
+        $counts = [
+            'Pending'  => LeaveRequest::where('status', 'Pending')->count(),
+            'Approved' => LeaveRequest::where('status', 'Approved')->count(),
+            'Rejected' => LeaveRequest::where('status', 'Rejected')->count(),
+        ];
 
-        $rejectedLeaves = LeaveRequest::with(['employee.user'])
-            ->where('status', 'Rejected')
-            ->latest('updated_at')
-            ->limit(10)
-            ->get();
+        $metrics = app(\App\Services\DashboardMetrics::class)->forStaff();
 
-        // Counts for tab badges
-        $approvedCount = LeaveRequest::where('status', 'Approved')->count();
-        $pendingCount  = LeaveRequest::where('status', 'Pending')->count();
-        $rejectedCount = LeaveRequest::where('status', 'Rejected')->count();
-
-        return view('admin.dashboard', compact(
-            'pendingReq',
-            'leaveRequests',
-            'approvedLeaves',
-            'pendingLeaves',
-            'rejectedLeaves',
-            'approvedCount',
-            'pendingCount',
-            'rejectedCount'
-        ));
+        return view('admin.dashboard', compact('pendingReq', 'leaveRequests', 'recent', 'status', 'counts', 'metrics'));
     }
 }

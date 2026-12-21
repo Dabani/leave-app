@@ -1,238 +1,176 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Admin Dashboard') }}
-            </h2>
-            {{-- Apply for Leave Button --}}
-            <a href="{{ route('leave-request.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-md hover:bg-indigo-700 transition">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Apply for Leave
-            </a>
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                    {{ auth()->user()->isHr() ? __('HR Dashboard') : __('Admin Dashboard') }}
+                </h2>
+                <p class="text-xs text-gray-500 mt-0.5">{{ now()->format('l, d F Y') }}</p>
+            </div>
 
-            {{-- Profile link for admin --}}
-            <a href="{{ route('profile.edit') }}"
-            class="inline-flex items-center px-4 py-2 bg-gray-600 text-white text-sm font-semibold rounded-md hover:bg-gray-700 transition">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                </svg>
-                My Profile
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('leave-request.create') }}"
+                   class="inline-flex items-center px-3 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-md hover:bg-indigo-700 transition">
+                    + Apply for Leave
+                </a>
+                <a href="{{ route('admin.leave.record') }}"
+                   class="inline-flex items-center px-3 py-2 bg-white text-indigo-700 border border-indigo-200 text-sm font-semibold rounded-md hover:bg-indigo-50 transition">
+                    Record Leave
+                </a>
+                <a href="{{ route('profile.edit') }}"
+                   class="inline-flex items-center px-3 py-2 bg-gray-100 text-gray-700 text-sm font-semibold rounded-md hover:bg-gray-200 transition">
+                    My Profile
+                </a>
+            </div>
         </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            
-            {{-- Quick Stats Cards --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <a href="{{ route('admin.manage-employee') }}" 
-                   class="bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all hover:-translate-y-1">
-                    <div class="p-6">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h2 class="text-lg font-semibold text-gray-900">Manage Employees</h2>
-                                <p class="text-gray-600 mt-1">
-                                    <span class="font-bold text-yellow-600">{{ $pendingReq }}</span> pending approval(s)
-                                </p>
-                            </div>
-                            <div class="bg-blue-100 p-3 rounded-full">
-                                <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-                </a>
+    @php $k = $metrics['kpis']; @endphp
 
-                <a href="{{ route('admin.manage-leave') }}" 
-                   class="bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all hover:-translate-y-1">
-                    <div class="p-6">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h2 class="text-lg font-semibold text-gray-900">Manage Leave</h2>
-                                <p class="text-gray-600 mt-1">
-                                    <span class="font-bold text-yellow-600">{{ $leaveRequests }}</span> pending request(s)
-                                </p>
-                            </div>
-                            <div class="bg-green-100 p-3 rounded-full">
-                                <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-                </a>
+    <div class="py-6 sm:py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+
+            @if(session('success'))<div class="p-3 rounded-lg bg-green-50 text-green-800 text-sm">{{ session('success') }}</div>@endif
+            @if(session('error'))<div class="p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ session('error') }}</div>@endif
+
+            {{-- KPI strip --}}
+            <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
+                <x-dash-kpi label="Pending leave" :value="$k['pending']" tone="amber" :href="route('admin.manage-leave')" hint="awaiting decision" />
+                <x-dash-kpi label="Away today" :value="$k['on_leave_today']" tone="indigo" hint="approved & active" />
+                <x-dash-kpi label="Approved this month" :value="$k['approved_this_month']" tone="green" />
+                <x-dash-kpi label="Pending employees" :value="$k['pending_employees']" tone="slate" :href="route('admin.manage-employee')" hint="accounts to onboard" />
+                <x-dash-kpi label="Certificates due" :value="$k['certificates_pending']" tone="red" hint="sick leave, no document" />
+                <x-dash-kpi label="Backdated pending" :value="$k['backdated_pending']" tone="amber" />
             </div>
 
-            {{-- Leave Applications Overview (Tabbed) --}}
-            <div class="bg-white shadow-sm sm:rounded-lg">
-                <div class="bg-indigo-600 text-white px-6 py-4 rounded-t-lg">
-                    <h3 class="font-semibold text-lg">📋 Leave Applications Overview</h3>
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                {{-- Monthly trend --}}
+                <div class="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-semibold text-gray-900">Approved leave by month, {{ now()->year }}</h3>
+                        <span class="text-xs text-gray-500">number of requests</span>
+                    </div>
+                    <x-dash-bars :items="$metrics['monthly']" empty="No approved leave recorded for this year yet." />
                 </div>
 
-                {{-- Tab Navigation --}}
-                <div class="border-b border-gray-200 bg-gray-50">
-                    <nav class="flex px-6" aria-label="Tabs">
-                        <button onclick="showLeaveTab('approved')" 
-                                id="tab-approved"
-                                class="leave-tab border-b-2 border-indigo-500 text-indigo-600 py-4 px-6 text-sm font-medium">
-                            ✅ Approved
-                            <span class="ml-2 bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-bold">
-                                {{ $approvedCount ?? 0 }}
-                            </span>
-                        </button>
-                        <button onclick="showLeaveTab('pending')" 
-                                id="tab-pending"
-                                class="leave-tab border-b-2 border-transparent text-gray-500 hover:text-gray-700 py-4 px-6 text-sm font-medium">
-                            ⏳ Pending
-                            <span class="ml-2 bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full text-xs font-bold">
-                                {{ $pendingCount ?? 0 }}
-                            </span>
-                        </button>
-                        <button onclick="showLeaveTab('rejected')" 
-                                id="tab-rejected"
-                                class="leave-tab border-b-2 border-transparent text-gray-500 hover:text-gray-700 py-4 px-6 text-sm font-medium">
-                            ❌ Rejected
-                            <span class="ml-2 bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-xs font-bold">
-                                {{ $rejectedCount ?? 0 }}
-                            </span>
-                        </button>
+                {{-- By type --}}
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
+                    <h3 class="font-semibold text-gray-900 mb-4">Working days by type, {{ now()->year }}</h3>
+                    @php $totalDays = max(1, $metrics['by_type']->sum()); @endphp
+                    <div class="space-y-3">
+                        @forelse($metrics['by_type'] as $type => $days)
+                            <div>
+                                <div class="flex justify-between text-sm"><span class="text-gray-700">{{ $type }}</span><span class="font-semibold text-gray-900">{{ $days }}</span></div>
+                                <div class="h-2 bg-gray-100 rounded-full mt-1"><div class="h-2 bg-indigo-500 rounded-full" style="width: {{ round($days / $totalDays * 100) }}%"></div></div>
+                            </div>
+                        @empty
+                            <p class="text-sm text-gray-500 py-6 text-center">No approved leave yet.</p>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {{-- Who is away --}}
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
+                    <h3 class="font-semibold text-gray-900 mb-3">Away today</h3>
+                    <ul class="divide-y divide-gray-100">
+                        @forelse($metrics['on_leave_today'] as $leave)
+                            <li class="py-2 flex items-center justify-between gap-3 text-sm">
+                                <span class="min-w-0"><span class="font-medium text-gray-900 truncate block">{{ $leave->employee?->user?->name }}</span>
+                                    <span class="text-xs text-gray-500">{{ $leave->employee?->department }}</span></span>
+                                <span class="text-xs text-gray-600 text-right shrink-0">{{ $leave->leave_type }}<br>until {{ $leave->leave_to->format('d M') }}</span>
+                            </li>
+                        @empty
+                            <li class="py-6 text-sm text-gray-500 text-center">Everyone is in today.</li>
+                        @endforelse
+                    </ul>
+                    <h3 class="font-semibold text-gray-900 mt-6 mb-3">Starting in the next 14 days</h3>
+                    <ul class="divide-y divide-gray-100">
+                        @forelse($metrics['upcoming'] as $leave)
+                            <li class="py-2 flex items-center justify-between gap-3 text-sm">
+                                <span class="font-medium text-gray-900 truncate">{{ $leave->employee?->user?->name }}</span>
+                                <span class="text-xs text-gray-600 shrink-0">{{ $leave->leave_from->format('d M') }} – {{ $leave->leave_to->format('d M') }}</span>
+                            </li>
+                        @empty
+                            <li class="py-4 text-sm text-gray-500 text-center">Nothing scheduled.</li>
+                        @endforelse
+                    </ul>
+                </div>
+
+                {{-- Departments --}}
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
+                    <h3 class="font-semibold text-gray-900 mb-3">Departments, {{ now()->year }}</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <thead class="text-left text-xs uppercase text-gray-500">
+                                <tr><th class="py-2 pr-4">Department</th><th class="py-2 pr-4 text-right">Staff</th><th class="py-2 pr-4 text-right">Away</th><th class="py-2 text-right">Days taken</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                @forelse($metrics['by_department'] as $row)
+                                    <tr>
+                                        <td class="py-2 pr-4 text-gray-900">
+                                            <a class="hover:underline" href="{{ route('admin.department-report', $row['department']) }}">{{ $row['department'] }}</a>
+                                        </td>
+                                        <td class="py-2 pr-4 text-right">{{ $row['employees'] }}</td>
+                                        <td class="py-2 pr-4 text-right">{{ $row['away'] }}</td>
+                                        <td class="py-2 text-right font-semibold">{{ $row['days'] }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="4" class="py-6 text-center text-gray-500">No employees yet.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Applications overview (no JavaScript: status filter by link) --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+                <div class="px-4 sm:px-6 pt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <h3 class="font-semibold text-gray-900">Leave applications</h3>
+                    <nav class="flex gap-1 text-sm overflow-x-auto" aria-label="Status">
+                        @foreach(['Pending' => 'amber', 'Approved' => 'green', 'Rejected' => 'red'] as $label => $tone)
+                            <a href="{{ route('admin.dashboard', ['status' => strtolower($label)]) }}"
+                               class="px-3 py-1.5 rounded-full whitespace-nowrap {{ $status === $label ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                                {{ $label }} <span class="opacity-80">({{ $counts[$label] }})</span>
+                            </a>
+                        @endforeach
                     </nav>
                 </div>
-
-                {{-- Tab Content: Approved --}}
-                <div id="content-approved" class="leave-tab-content p-6">
-                    @if($approvedLeaves && $approvedLeaves->count() > 0)
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            @foreach($approvedLeaves->take(5) as $leave)
-                                <div class="border border-green-200 rounded-lg p-4 bg-green-50 hover:bg-green-100 transition">
-                                    <div class="flex items-start justify-between">
-                                        <div>
-                                            <span class="font-semibold text-gray-900">{{ $leave->employee->user->name }}</span>
-                                            <span class="mx-2 text-gray-400">·</span>
-                                            <span class="text-sm text-gray-600">{{ $leave->leave_type }}</span>
-                                        </div>
-                                        <span class="px-2 py-0.5 bg-green-100 text-green-800 text-xs font-semibold rounded-full">
-                                            Approved
-                                        </span>
-                                    </div>
-                                    <p class="text-sm text-gray-600 mt-2">
-                                        {{ $leave->leave_from->format('M d') }} – {{ $leave->leave_to->format('M d, Y') }}
-                                        ({{ $leave->working_days_count ?? 0 }} days)
-                                    </p>
-                                </div>
-                            @endforeach
-                        </div>
-                        <div class="mt-4 text-center">
-                            <a href="{{ route('admin.manage-leave') }}" 
-                               class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">
-                                View all approved leaves →
-                            </a>
-                        </div>
-                    @else
-                        <p class="text-center text-gray-500 py-8">No approved leave applications yet.</p>
-                    @endif
+                <div class="overflow-x-auto mt-3">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500">
+                            <tr><th class="px-4 sm:px-6 py-2">Employee</th><th class="px-4 py-2">Type</th><th class="px-4 py-2">Period</th><th class="px-4 py-2 text-right">Days</th><th class="px-4 py-2"></th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @forelse($recent as $leave)
+                                <tr>
+                                    <td class="px-4 sm:px-6 py-2">
+                                        <div class="font-medium text-gray-900">{{ $leave->employee?->user?->name ?? 'N/A' }}</div>
+                                        <div class="text-xs text-gray-500">{{ $leave->employee?->department }}</div>
+                                    </td>
+                                    <td class="px-4 py-2 whitespace-nowrap">
+                                        {{ $leave->leave_type }}
+                                        @if($leave->is_backdated)<span class="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-100 text-amber-800">Backdated</span>@endif
+                                        @if($leave->attachment_pending)<span class="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-rose-100 text-rose-800">Certificate due</span>@endif
+                                    </td>
+                                    <td class="px-4 py-2 whitespace-nowrap text-gray-600">{{ $leave->leave_from->format('d M') }} – {{ $leave->leave_to->format('d M Y') }}</td>
+                                    <td class="px-4 py-2 text-right">{{ $leave->working_days_count }}</td>
+                                    <td class="px-4 py-2 text-right whitespace-nowrap">
+                                        <a href="{{ route('leave-request.show', $leave->id) }}" class="text-indigo-600 hover:underline">Details</a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500">No {{ strtolower($status) }} applications.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
-
-                {{-- Tab Content: Pending --}}
-                <div id="content-pending" class="leave-tab-content hidden p-6">
-                    @if($pendingLeaves && $pendingLeaves->count() > 0)
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            @foreach($pendingLeaves->take(5) as $leave)
-                                <div class="border border-yellow-200 rounded-lg p-4 bg-yellow-50 hover:bg-yellow-100 transition">
-                                    <div class="flex items-start justify-between">
-                                        <div>
-                                            <span class="font-semibold text-gray-900">{{ $leave->employee->user->name }}</span>
-                                            <span class="mx-2 text-gray-400">·</span>
-                                            <span class="text-sm text-gray-600">{{ $leave->leave_type }}</span>
-                                        </div>
-                                        <span class="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-xs font-semibold rounded-full">
-                                            Pending
-                                        </span>
-                                    </div>
-                                    <p class="text-sm text-gray-600 mt-2">
-                                        {{ $leave->leave_from->format('M d') }} – {{ $leave->leave_to->format('M d, Y') }}
-                                        ({{ $leave->working_days_count ?? 0 }} days)
-                                    </p>
-                                </div>
-                            @endforeach
-                        </div>
-                        <div class="mt-4 text-center">
-                            <a href="{{ route('admin.manage-leave') }}" 
-                               class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">
-                                View all pending leaves →
-                            </a>
-                        </div>
-                    @else
-                        <p class="text-center text-gray-500 py-8">No pending leave applications.</p>
-                    @endif
+                <div class="px-4 sm:px-6 py-3 text-right border-t border-gray-100">
+                    <a href="{{ route('admin.manage-leave') }}" class="text-sm text-indigo-600 hover:underline">Open Manage Leave &rarr;</a>
                 </div>
-
-                {{-- Tab Content: Rejected --}}
-                <div id="content-rejected" class="leave-tab-content hidden p-6">
-                    @if($rejectedLeaves && $rejectedLeaves->count() > 0)
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            @foreach($rejectedLeaves->take(5) as $leave)
-                                <div class="border border-red-200 rounded-lg p-4 bg-red-50 hover:bg-red-100 transition">
-                                    <div class="flex items-start justify-between">
-                                        <div>
-                                            <span class="font-semibold text-gray-900">{{ $leave->employee->user->name }}</span>
-                                            <span class="mx-2 text-gray-400">·</span>
-                                            <span class="text-sm text-gray-600">{{ $leave->leave_type }}</span>
-                                        </div>
-                                        <span class="px-2 py-0.5 bg-red-100 text-red-800 text-xs font-semibold rounded-full">
-                                            Rejected
-                                        </span>
-                                    </div>
-                                    <p class="text-sm text-gray-600 mt-2">
-                                        {{ $leave->leave_from->format('M d') }} – {{ $leave->leave_to->format('M d, Y') }}
-                                        ({{ $leave->working_days_count ?? 0 }} days)
-                                    </p>
-                                </div>
-                            @endforeach
-                        </div>
-                        <div class="mt-4 text-center">
-                            <a href="{{ route('admin.manage-leave') }}" 
-                               class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">
-                                View all rejected leaves →
-                            </a>
-                        </div>
-                    @else
-                        <p class="text-center text-gray-500 py-8">No rejected leave applications.</p>
-                    @endif
-                </div>
-
             </div>
-
         </div>
     </div>
-
-    @push('scripts')
-    <script>
-        function showLeaveTab(tabName) {
-            // Hide all tab contents
-            document.querySelectorAll('.leave-tab-content').forEach(content => {
-                content.classList.add('hidden');
-            });
-            
-            // Remove active state from all tabs
-            document.querySelectorAll('.leave-tab').forEach(button => {
-                button.classList.remove('border-indigo-500', 'text-indigo-600');
-                button.classList.add('border-transparent', 'text-gray-500');
-            });
-            
-            // Show selected tab content
-            document.getElementById('content-' + tabName).classList.remove('hidden');
-            
-            // Set active state on selected tab
-            const activeTab = document.getElementById('tab-' + tabName);
-            activeTab.classList.remove('border-transparent', 'text-gray-500');
-            activeTab.classList.add('border-indigo-500', 'text-indigo-600');
-        }
-    </script>
-    @endpush
 </x-app-layout>
