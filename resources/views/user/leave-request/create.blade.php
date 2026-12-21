@@ -274,7 +274,7 @@
                         {{-- Medical Certificate Upload (for Sick Leave) --}}
                         <div id="medical-certificate-section" class="hidden">
                             <label for="medical_certificate" class="block text-sm font-medium text-gray-700 mb-2">
-                                Medical Certificate <span class="text-red-500">*</span>
+                                Medical Certificate <span class="text-xs font-normal text-amber-600">(optional now &ndash; you can upload it later)</span>
                                 <span class="text-xs text-gray-500">(PDF, JPG, PNG, WebP - Max 2MB)</span>
                             </label>
                             
@@ -1029,7 +1029,7 @@
                 // ── Type-specific checks ─────────────────────────────────────────────────
                 if (leaveType === 'Sick Leave') {
                     if (!hasMedDoc)
-                        errors.push('Medical certificate is required for Sick Leave. Please upload before submitting.');
+                        warnings.push('No medical certificate attached. You can upload it later from the leave request page.');
                     else
                         oks.push('Medical certificate uploaded ✓');
                 }
@@ -1222,7 +1222,7 @@
 
                 if (leaveType === 'Sick Leave') {
                     medicalSection.classList.remove('hidden');
-                    document.getElementById('medical_certificate').required = true;
+                    // certificate may be uploaded after the leave: never required at submission
                 }
                 if (leaveType === 'Study Leave') {
                     studyAttemptSection.classList.remove('hidden');

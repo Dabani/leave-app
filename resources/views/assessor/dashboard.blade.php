@@ -172,6 +172,7 @@
                                     <a href="{{ route('leave-request.show', $request->id) }}" class="text-xs text-indigo-600 hover:underline">Details</a>
                                     <x-leave-archive-button :request="$request" />
                                 </div>
+                                <x-leave-attachments :request="$request" />
                                 <div class="flex flex-col gap-2">
                                     {{-- FIX 2: Distinguish between Admin applications (final approval) and HOD applications (needs admin after MP) --}}
                                     @if(auth()->user()->isManagingPartner() && in_array($request->employee->user->role, ['admin','hr']))

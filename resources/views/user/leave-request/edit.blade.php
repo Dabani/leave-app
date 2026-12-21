@@ -173,7 +173,7 @@
                         {{-- Medical Certificate Upload (for Sick Leave) --}}
                         <div id="medical-certificate-section" class="hidden">
                             <label for="medical_certificate" class="block text-sm font-medium text-gray-700 mb-2">
-                                Medical Certificate <span class="text-red-500">*</span>
+                                Medical Certificate <span class="text-xs font-normal text-amber-600">(optional &ndash; can be uploaded later)</span>
                                 <span class="text-xs text-gray-500">(PDF, JPG, PNG, WebP - Max 2MB)</span>
                             </label>
                             
@@ -366,7 +366,6 @@
             // Show medical certificate for sick leave
             if (leaveType === 'Sick Leave') {
                 medicalSection.classList.remove('hidden');
-                document.getElementById('medical_certificate').required = true;
             }
             
             // Show supporting document and attempt selection for study leave

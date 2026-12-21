@@ -326,12 +326,13 @@ class LeaveValidationService
 
         $totalDays = $from->diffInDays($to) + 1;
 
-        // Check if medical certificate is provided
+        // The certificate may be uploaded after the leave (the employee is often too ill to do it
+        // at submission time), so a missing certificate is a warning, not an error.
         if (empty($data['medical_certificate'])) {
-            $errors[] = 'Medical certificate is required for sick leave.';
+            $warnings[] = 'Medical certificate not attached yet. Please upload it as soon as you can.';
         }
 
-        $info[] = "Sick leave duration: {$totalDays} days. Medical certificate is mandatory.";
+        $info[] = "Sick leave duration: {$totalDays} days. The medical certificate can be uploaded later.";
 
         return [
             'valid' => empty($errors),

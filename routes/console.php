@@ -8,3 +8,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote')->hourly();
 
 Schedule::command('leave:apply-emergency-deductions')->daily();
+Schedule::command('leave:remind-attachments')->dailyAt('08:00')->timezone(config('leave.schedule_timezone'));

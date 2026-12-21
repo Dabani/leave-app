@@ -20,7 +20,7 @@ class StoreLeaveRequestRequest extends FormRequest
             'leave_from' => 'required|date|after_or_equal:today',
             'leave_to' => 'required|date|after_or_equal:leave_from',
             'reason' => 'nullable|string|max:1000',
-            'medical_certificate' => 'required_if:leave_type,Sick Leave|nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
+            'medical_certificate' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
             'supporting_document' => 'required_if:leave_type,Study Leave|nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
             'is_first_attempt' => 'nullable|boolean',
         ];
@@ -30,7 +30,6 @@ class StoreLeaveRequestRequest extends FormRequest
     {
         return [
             'leave_to.after_or_equal' => 'The "Leave To" date must be after or equal to the "Leave From" date.',
-            'medical_certificate.required_if' => 'Medical certificate is required for sick leave.',
             'medical_certificate.mimes' => 'Medical certificate must be a PDF, JPG, JPEG, PNG, or WebP file.',
             'medical_certificate.max' => 'Medical certificate must be smaller than 2MB. Current file is too large. Please compress it and try again.',
             'medical_certificate.file' => 'Medical certificate must be a valid file.',

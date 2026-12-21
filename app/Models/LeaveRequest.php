@@ -101,6 +101,12 @@ class LeaveRequest extends Model
         return $this->hasMany(LeaveComment::class)->orderBy('created_at', 'asc');
     }
 
+    /** Sick leave whose medical certificate has not been uploaded yet. */
+    public function getAttachmentPendingAttribute(): bool
+    {
+        return $this->leave_type === 'Sick Leave' && empty($this->medical_certificate);
+    }
+
     public function deleter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deleted_by');

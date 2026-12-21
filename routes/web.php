@@ -47,6 +47,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/leave-request/{id}', [LeaveRequestController::class, 'update'])->name('leave-request.update');
     Route::delete('/leave-request/{id}', [LeaveRequestController::class, 'destroy'])->name('leave-request.destroy');
     // Soft delete within the caller's authority (employee-pending, HOD, MP, HR, admin); policy decides
+    Route::get('/leave-requests/{id}/attachments/{type}', [\App\Http\Controllers\LeaveAttachmentController::class, 'show'])->name('leave-request.attachment.show');
+    Route::post('/leave-requests/{id}/attachment', [\App\Http\Controllers\LeaveAttachmentController::class, 'store'])->name('leave-request.attachment.store');
     Route::post('/leave-requests/{id}/archive', [\App\Http\Controllers\LeaveArchiveController::class, 'archive'])->name('leave-request.archive');
 
     // Comments on own leave requests

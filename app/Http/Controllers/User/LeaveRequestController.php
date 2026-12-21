@@ -76,13 +76,13 @@ class LeaveRequestController extends Controller
 
         // Handle medical certificate upload
         if ($request->hasFile('medical_certificate')) {
-            $path = $request->file('medical_certificate')->store('medical_certificates', 'public');
+            $path = app(\App\Services\LeaveAttachmentService::class)->store($request->file('medical_certificate'), 'medical');
             $data['medical_certificate'] = $path;
         }
 
         // Handle supporting document upload for study leave
         if ($request->hasFile('supporting_document')) {
-            $path = $request->file('supporting_document')->store('supporting_documents', 'public');
+            $path = app(\App\Services\LeaveAttachmentService::class)->store($request->file('supporting_document'), 'supporting');
             $data['supporting_document'] = $path;
         }
 
@@ -179,21 +179,21 @@ class LeaveRequestController extends Controller
 
         // Handle medical certificate upload
         if ($request->hasFile('medical_certificate')) {
-            if ($leaveRequest->medical_certificate && Storage::disk('public')->exists($leaveRequest->medical_certificate)) {
-                Storage::disk('public')->delete($leaveRequest->medical_certificate);
+            if ($leaveRequest->medical_certificate) {
+                app(\App\Services\LeaveAttachmentService::class)->delete($leaveRequest->medical_certificate);
             }
             
-            $path = $request->file('medical_certificate')->store('medical_certificates', 'public');
+            $path = app(\App\Services\LeaveAttachmentService::class)->store($request->file('medical_certificate'), 'medical');
             $data['medical_certificate'] = $path;
         }
 
         // Handle supporting document upload
         if ($request->hasFile('supporting_document')) {
-            if ($leaveRequest->supporting_document && Storage::disk('public')->exists($leaveRequest->supporting_document)) {
-                Storage::disk('public')->delete($leaveRequest->supporting_document);
+            if ($leaveRequest->supporting_document) {
+                app(\App\Services\LeaveAttachmentService::class)->delete($leaveRequest->supporting_document);
             }
             
-            $path = $request->file('supporting_document')->store('supporting_documents', 'public');
+            $path = app(\App\Services\LeaveAttachmentService::class)->store($request->file('supporting_document'), 'supporting');
             $data['supporting_document'] = $path;
         }
 

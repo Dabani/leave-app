@@ -49,6 +49,7 @@
             </div>
 
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
+                <x-leave-attachments :request="$leaveRequest" />
                 <x-leave-comments :leaveRequest="$leaveRequest" />
             </div>
 
