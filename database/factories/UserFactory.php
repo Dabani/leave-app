@@ -29,7 +29,40 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => 'user',
+            'gender' => fake()->randomElement(['male', 'female']),
         ];
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn () => ['role' => 'admin']);
+    }
+
+    public function hr(): static
+    {
+        return $this->state(fn () => ['role' => 'hr']);
+    }
+
+    public function managingPartner(): static
+    {
+        return $this->state(fn () => ['role' => 'managing_partner']);
+    }
+
+    /** Head of department (a.k.a. assessor). */
+    public function assessor(string $department = 'Audit'): static
+    {
+        return $this->state(fn () => ['role' => 'assessor', 'heads_department' => $department]);
+    }
+
+    public function male(): static
+    {
+        return $this->state(fn () => ['gender' => 'male']);
+    }
+
+    public function female(): static
+    {
+        return $this->state(fn () => ['gender' => 'female']);
     }
 
     /**
