@@ -31,11 +31,7 @@ class UserController extends Controller
                 ->orderBy('created_at', 'desc')
                 ->paginate(5);
 
-            $years = $employee->leaveRequests()
-                ->selectRaw('YEAR(leave_from) as year')
-                ->distinct()
-                ->orderBy('year', 'desc')
-                ->pluck('year');
+            $years = \App\Models\LeaveRequest::yearsFor($employee->leaveRequests());
         }
 
         return view('user.dashboard', compact(
@@ -165,7 +161,7 @@ class UserController extends Controller
         }
 
         if ($statusFilter) {
-            $query->where('status', $statusFilter);
+            $query->where('status', ucfirst(strtolower($statusFilter)));
         }
 
         $leaveHistory = $query->orderBy('created_at', 'desc')
@@ -177,17 +173,13 @@ class UserController extends Controller
                 'date_to' => $dateTo,
             ]);
 
-        $years = $employee->leaveRequests()
-            ->selectRaw('YEAR(leave_from) as year')
-            ->distinct()
-            ->orderBy('year', 'desc')
-            ->pluck('year');
+        $years = \App\Models\LeaveRequest::yearsFor($employee->leaveRequests());
 
         $stats = [
             'total_requests' => $employee->leaveRequests()->count(),
             'approved'       => $employee->leaveRequests()->where('status', 'Approved')->count(),
             'rejected'       => $employee->leaveRequests()->where('status', 'Rejected')->count(),
-            'pending'        => $employee->leaveRequests()->where('status', 'pending')->count(),
+            'pending'        => $employee->leaveRequests()->where('status', 'Pending')->count(),
             'total_days_taken' => $employee->total_leave,
         ];
 
@@ -227,7 +219,7 @@ class UserController extends Controller
             ->get();
 
         $pending = $employee->leaveRequests()
-            ->where('status', 'pending')
+            ->where('status', 'Pending')
             ->orderBy('leave_from', 'desc')
             ->get();
 

@@ -35,7 +35,7 @@
                         </x-nav-link>
                     @endif
 
-                    @if(auth()->user()->role === 'admin')
+                    @if(auth()->user()->isStaff())
                         <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
                             {{ __('Dashboard') }}
                         </x-nav-link>
@@ -118,7 +118,7 @@
                             <x-dropdown-link :href="route('user.profile')">
                                 {{ __('My Profile') }}
                             </x-dropdown-link>
-                        @elseif(auth()->user()->role === 'admin')
+                        @elseif(auth()->user()->isStaff())
                             <x-dropdown-link :href="route('profile.edit')">
                                 {{ __('My Profile') }}
                             </x-dropdown-link>
@@ -218,7 +218,7 @@
                 </x-responsive-nav-link>
             @endif
 
-            @if(auth()->user()->role === 'admin')
+            @if(auth()->user()->isStaff())
                 <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
                     {{ __('Dashboard') }}
                 </x-responsive-nav-link>
@@ -297,7 +297,7 @@
                     <x-responsive-nav-link :href="route('user.profile')">
                         {{ __('My Profile') }}
                     </x-responsive-nav-link>
-                @elseif(auth()->user()->role === 'admin')
+                @elseif(auth()->user()->isStaff())
                     <x-responsive-nav-link :href="route('profile.edit')">
                         {{ __('My Profile') }}
                     </x-responsive-nav-link>

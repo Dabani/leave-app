@@ -49,9 +49,29 @@ class LeaveRequest extends Model
         'mp_reviewed_at'               => 'datetime',
     ];
 
+    public const STATUS_PENDING  = 'Pending';
+    public const STATUS_APPROVED = 'Approved';
+    public const STATUS_REJECTED = 'Rejected';
+
     protected $attributes = [
-        'status' => 'pending',
+        'status' => self::STATUS_PENDING,
     ];
+
+    /**
+     * The live database stores status as enum('Pending','Approved','Rejected').
+     * Code historically wrote 'pending' (lower case); MySQL silently mapped it
+     * but reads came back as 'Pending', so strict comparisons such as
+     * `=== 'pending'` were always false. Normalise on write and on read.
+     */
+    public function setStatusAttribute($value): void
+    {
+        $this->attributes['status'] = $value === null ? null : ucfirst(strtolower((string) $value));
+    }
+
+    public function getStatusAttribute($value): ?string
+    {
+        return $value === null ? null : ucfirst(strtolower((string) $value));
+    }
 
     // =========================================================================
     // RELATIONSHIPS
@@ -78,6 +98,26 @@ class LeaveRequest extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(LeaveComment::class)->orderBy('created_at', 'asc');
+    }
+
+    // =========================================================================
+    // QUERY HELPERS
+    // =========================================================================
+
+    /**
+     * Distinct years (desc) of the given leave query. Replaces raw
+     * `YEAR(leave_from)` SQL which only worked on MySQL.
+     */
+    public static function yearsFor($query)
+    {
+        return $query->toBase()
+            ->select('leave_from')
+            ->get()
+            ->map(fn ($r) => (int) substr((string) $r->leave_from, 0, 4))
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
     }
 
     // =========================================================================
@@ -136,7 +176,7 @@ class LeaveRequest extends Model
     /** Waiting for HOD to act — no assessment decision yet */
     public function isPendingAssessment(): bool
     {
-        return $this->status === 'pending' && $this->assessment_status === null;
+        return $this->status === self::STATUS_PENDING && $this->assessment_status === null;
     }
 
     /** HOD approved — now sitting in Admin's queue */

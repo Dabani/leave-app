@@ -42,7 +42,7 @@
                             <div class="text-sm text-gray-600 mt-1">Rejected</div>
                         </div>
                         <div class="text-center">
-                            <div class="text-3xl font-bold text-yellow-600">{{ $leaveRequests->where('status', 'pending')->count() }}</div>
+                            <div class="text-3xl font-bold text-yellow-600">{{ $leaveRequests->where('status', 'Pending')->count() }}</div>
                             <div class="text-sm text-gray-600 mt-1">Pending</div>
                         </div>
                     </div>

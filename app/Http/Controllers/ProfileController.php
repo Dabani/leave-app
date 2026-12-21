@@ -48,6 +48,16 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // Deleting a user with an employee record cascades into leave history and
+        // breaks the audit trail (hard deletes are prohibited by policy). Such
+        // accounts must be blocked by an administrator instead.
+        if ($user->employee) {
+            return back()->withErrors(
+                ['password' => 'Accounts with leave records cannot be deleted. Please contact the administrator.'],
+                'userDeletion'
+            );
+        }
+
         Auth::logout();
 
         $user->delete();

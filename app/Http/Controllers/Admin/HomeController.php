@@ -16,11 +16,11 @@ class HomeController extends Controller
     {
         // Pending employee approvals count
         $pendingReq = User::whereDoesntHave('employee')
-            ->where('role', '!=', 'admin')
+            ->whereNotIn('role', ['admin', 'hr'])
             ->count();
 
         // Total pending leave requests count
-        $leaveRequests = LeaveRequest::where('status', 'pending')->count();
+        $leaveRequests = LeaveRequest::where('status', 'Pending')->count();
 
         // Fetch leave applications for the tabbed overview
         // Get latest 10 of each status (showing 5 in view, but having more for variety)
@@ -31,7 +31,7 @@ class HomeController extends Controller
             ->get();
 
         $pendingLeaves = LeaveRequest::with(['employee.user'])
-            ->where('status', 'pending')
+            ->where('status', 'Pending')
             ->latest('created_at')
             ->limit(10)
             ->get();
@@ -44,7 +44,7 @@ class HomeController extends Controller
 
         // Counts for tab badges
         $approvedCount = LeaveRequest::where('status', 'Approved')->count();
-        $pendingCount  = LeaveRequest::where('status', 'pending')->count();
+        $pendingCount  = LeaveRequest::where('status', 'Pending')->count();
         $rejectedCount = LeaveRequest::where('status', 'Rejected')->count();
 
         return view('admin.dashboard', compact(

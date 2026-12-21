@@ -8,6 +8,7 @@ use App\Models\LeaveComment;
 use App\Models\LeaveRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AssessorController extends Controller
 {
@@ -35,9 +36,9 @@ class AssessorController extends Controller
             // PRIMARY: HOD leave applications awaiting MP approval
             // These are HOD applications that are pending and have no MP decision yet
             $pendingRequests = LeaveRequest::whereHas('employee.user', function($q) {
-                    $q->whereIn('role', ['assessor', 'admin']); // Include admin
+                    $q->whereIn('role', ['assessor', 'admin', 'hr']); // Include back-office staff
                 })
-                ->where('status', 'pending')
+                ->where('status', 'Pending')
                 ->whereNull('mp_status')
                 ->with(['employee.user', 'comments.user', 'assessor'])
                 ->latest()
@@ -45,7 +46,7 @@ class AssessorController extends Controller
 
             // HISTORY: All HOD/ADMIN applications MP has reviewed
             $assessedRequests = LeaveRequest::whereHas('employee.user', function($q) {
-                    $q->whereIn('role', ['assessor', 'admin']);
+                    $q->whereIn('role', ['assessor', 'admin', 'hr']);
                 })
                 ->where('mp_reviewed_by', $user->id)
                 ->with(['employee.user', 'comments.user'])
@@ -73,7 +74,7 @@ class AssessorController extends Controller
                 ->whereHas('employee.user', function($q) {
                     $q->where('role', 'user'); // Only regular employees
                 })
-                ->where('status', 'pending')
+                ->where('status', 'Pending')
                 ->whereNull('assessment_status') // Not yet assessed
                 ->with(['employee.user', 'comments.user'])
                 ->latest()
@@ -99,7 +100,7 @@ class AssessorController extends Controller
             // ADMIN FALLBACK (if they access this route)
             // ═══════════════════════════════════════════════════════════════
             
-            $pendingRequests = LeaveRequest::where('status', 'pending')
+            $pendingRequests = LeaveRequest::where('status', 'Pending')
                 ->with(['employee.user', 'comments.user'])
                 ->latest()
                 ->paginate(10, ['*'], 'pending_page');
@@ -217,7 +218,7 @@ class AssessorController extends Controller
                 'suggestion' => $request->suggestion ?? '',
                 'assessor_name' => $user->name . ' (HOD)',
             ]));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::warning('Assessment rejection email failed: ' . $e->getMessage());
         }
 
@@ -314,7 +315,7 @@ class AssessorController extends Controller
                 'suggestion' => $request->suggestion ?? '',
                 'assessor_name' => $user->name . ' (Managing Partner)',
             ]));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::warning('MP rejection email failed: ' . $e->getMessage());
         }
 
@@ -334,7 +335,7 @@ class AssessorController extends Controller
 
         // Verify this is an admin's leave request
         abort_unless(
-            $leaveRequest->employee->user->role === 'admin',
+            in_array($leaveRequest->employee->user->role, ['admin', 'hr'], true),
             403,
             'This is not an admin leave request.'
         );
@@ -366,7 +367,7 @@ class AssessorController extends Controller
                     'leave_to' => $leaveRequest->leave_to,
                     'duration' => $leaveRequest->working_days_count,
                 ]));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::warning('Admin leave approval email failed: ' . $e->getMessage());
         }
 

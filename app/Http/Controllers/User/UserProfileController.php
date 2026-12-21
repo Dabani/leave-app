@@ -21,7 +21,7 @@ class UserProfileController extends Controller
                 ->get();
 
             $pendingLeaves = $employee->leaveRequests()
-                ->where('status', 'pending')
+                ->where('status', 'Pending')
                 ->orderBy('leave_from', 'desc')
                 ->get();
 
@@ -57,7 +57,7 @@ class UserProfileController extends Controller
                 ->get();
 
             $pendingLeaves = $employee->leaveRequests()
-                ->where('status', 'pending')
+                ->where('status', 'Pending')
                 ->orderBy('leave_from', 'desc')
                 ->get();
 

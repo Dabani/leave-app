@@ -105,7 +105,7 @@
                                             {{ $request->employee->department }}
                                         </span>
                                         {{-- FIX 2: Show if this is an ADMIN application --}}
-                                        @if($request->employee->user->role === 'admin')
+                                        @if(in_array($request->employee->user->role, ['admin','hr']))
                                             <span class="ml-2 px-2 py-0.5 bg-purple-100 text-purple-800 text-xs font-bold rounded-full">
                                                 ADMIN
                                             </span>
@@ -170,7 +170,7 @@
                                 {{-- Action Buttons --}}
                                 <div class="flex flex-col gap-2">
                                     {{-- FIX 2: Distinguish between Admin applications (final approval) and HOD applications (needs admin after MP) --}}
-                                    @if(auth()->user()->isManagingPartner() && $request->employee->user->role === 'admin')
+                                    @if(auth()->user()->isManagingPartner() && in_array($request->employee->user->role, ['admin','hr']))
                                         {{-- Admin Application - MP gives FINAL approval --}}
                                         <form action="{{ route('assessor.mp-approve-final', $request->id) }}" method="POST" class="w-full">
                                             @csrf
@@ -372,7 +372,7 @@
                                     class="mp-tab border-b-2 border-transparent text-gray-500 hover:text-gray-700 py-4 px-6 text-sm font-medium">
                                 ⏳ Pending
                                 <span class="ml-2 bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full text-xs font-bold">
-                                    {{ $infoRequests->where('status', 'pending')->count() }}
+                                    {{ $infoRequests->where('status', 'Pending')->count() }}
                                 </span>
                             </button>
                             <button onclick="showMPTab('rejected')" 
@@ -475,7 +475,7 @@
                         </p>
 
                         @php
-                            $pendingInfo = $infoRequests->where('status', 'pending');
+                            $pendingInfo = $infoRequests->where('status', 'Pending');
                         @endphp
 
                         @if($pendingInfo->count() > 0)

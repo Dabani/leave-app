@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\LeaveRequestApproved;
 use App\Mail\LeaveRequestRejected;
 use App\Models\Department;
+use App\Mail\LeaveAdminNotification;
 use App\Models\LeaveRequest;
 use App\Services\LeaveValidationService;
 use Carbon\Carbon;
@@ -59,7 +60,7 @@ class LeaveManageController extends Controller
     
         // Pending Leave Requests
         $pendingLeaveRequests = (clone $baseQuery)
-            ->where('status', 'pending')
+            ->where('status', 'Pending')
             ->when($search, function($q) use ($search) {
                 $q->where(function($query) use ($search) {
                     $query->whereHas('employee.user', function($q2) use ($search) {
@@ -151,14 +152,11 @@ class LeaveManageController extends Controller
     
         try {
             $departments = Department::all();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $departments = collect([]);
         }
     
-        $years = LeaveRequest::selectRaw('YEAR(leave_from) as year')
-            ->distinct()
-            ->orderBy('year', 'desc')
-            ->pluck('year');
+        $years = LeaveRequest::yearsFor(LeaveRequest::query());
         
         if ($years->isEmpty()) {
             $years = collect([date('Y')]);
@@ -185,8 +183,17 @@ class LeaveManageController extends Controller
             return redirect()->back()->with('error', 'Leave request not found');
         }
 
+        // Approving twice used to add the leave days to the employee balance twice.
+        if (strtolower($leaveRequest->status) !== 'pending') {
+            return redirect()->back()->with('error', 'Only pending leave requests can be approved (current status: ' . $leaveRequest->status . ').');
+        }
+
         // Re-validate before approval
         $employee = $leaveRequest->employee;
+
+        if (!$employee) {
+            return redirect()->back()->with('error', 'Cannot approve: the employee record no longer exists.');
+        }
         $validationResult = $this->validationService->validateLeaveRequest($employee, [
             'leave_type' => $leaveRequest->leave_type,
             'leave_from' => $leaveRequest->leave_from,
@@ -201,8 +208,10 @@ class LeaveManageController extends Controller
             return redirect()->back()->with('error', "Cannot approve: {$errors}");
         }
 
-        $leaveRequest->status = 'Approved';
-        $leaveRequest->save();
+        DB::transaction(function () use ($leaveRequest) {
+            $leaveRequest->status = 'Approved';
+            $leaveRequest->save();
+        });
 
         $duration = $leaveRequest->working_days_count ?: 
                     Carbon::parse($leaveRequest->leave_from)->diffInDays(Carbon::parse($leaveRequest->leave_to)) + 1;
@@ -245,7 +254,7 @@ class LeaveManageController extends Controller
                 ];
 
                 Mail::to($employee->user->email)->send(new LeaveRequestApproved($mailData));
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 \Log::warning('Failed to send approval email: ' . $e->getMessage());
             }
         }
@@ -263,6 +272,10 @@ class LeaveManageController extends Controller
 
         if (!$leaveRequest) {
             return redirect()->back()->with('error', 'Leave request not found');
+        }
+
+        if (strtolower($leaveRequest->status) === 'approved') {
+            return redirect()->back()->with('error', 'An approved request cannot be rejected directly.');
         }
 
         $leaveRequest->status  = 'Rejected';
@@ -289,7 +302,7 @@ class LeaveManageController extends Controller
                 'leave_type'    => $leaveRequest->leave_type,
                 'reason'        => $request->comment,
             ]));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::warning('Rejection email to employee failed: ' . $e->getMessage());
         }
 
@@ -308,7 +321,7 @@ class LeaveManageController extends Controller
                         'action'         => 'rejected by Admin',
                     ]));
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 \Log::warning('Rejection email to assessor failed: ' . $e->getMessage());
             }
         }
@@ -331,7 +344,7 @@ class LeaveManageController extends Controller
             return redirect()->back()->with('error', 'Only rejected requests can be restored');
         }
 
-        $leaveRequest->status = 'pending';
+        $leaveRequest->status = 'Pending';
         $leaveRequest->admin_notes = ($leaveRequest->admin_notes ?? '') . "\nRestored from rejected status on " . now()->format('Y-m-d H:i:s');
         $leaveRequest->save();
 
@@ -364,7 +377,7 @@ class LeaveManageController extends Controller
 
         try {
             $departmentModel = Department::where('name', $department)->first();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $departmentModel = null;
         }
 

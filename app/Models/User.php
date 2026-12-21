@@ -59,6 +59,18 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /** HR officer: runs day-to-day leave operations; separate from the system administrator. */
+    public function isHr(): bool
+    {
+        return $this->role === 'hr';
+    }
+
+    /** Admin or HR: may work in the leave-management back office. */
+    public function isStaff(): bool
+    {
+        return in_array($this->role, ['admin', 'hr'], true);
+    }
+
     public function isAssessor(): bool
     {
         return $this->role === 'assessor';
@@ -85,7 +97,7 @@ class User extends Authenticatable
      */
     public function canAssess(\App\Models\LeaveRequest $request): bool
     {
-        if ($this->isAdmin()) {
+        if ($this->isStaff()) {
             return true;
         }
 
@@ -95,7 +107,7 @@ class User extends Authenticatable
 
         if ($this->isAssessor()) {
             $applicantRole = $request->employee?->user?->role;
-            if (in_array($applicantRole, ['assessor', 'managing_partner', 'admin'])) {
+            if (in_array($applicantRole, ['assessor', 'managing_partner', 'admin', 'hr'])) {
                 return false;
             }
             return $request->employee?->department === $this->heads_department;

@@ -39,7 +39,7 @@
                 <div>
                     <select name="status" id="status" class="text-sm rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
                         <option value="">All Statuses</option>
-                        <option value="pending" {{ $statusFilter == 'pending' ? 'selected' : '' }}>Pending</option>
+                        <option value="pending" {{ strtolower((string) $statusFilter) == 'pending' ? 'selected' : '' }}>Pending</option>
                         <option value="Approved" {{ $statusFilter == 'Approved' ? 'selected' : '' }}>Approved</option>
                         <option value="Rejected" {{ $statusFilter == 'Rejected' ? 'selected' : '' }}>Rejected</option>
                     </select>

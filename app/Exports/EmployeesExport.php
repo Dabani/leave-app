@@ -25,7 +25,7 @@ class EmployeesExport implements FromCollection, WithHeadings, WithMapping, With
 
         switch ($this->type) {
             case 'pending':
-                $query->whereDoesntHave('employee')->where('role', '!=', 'admin');
+                $query->whereDoesntHave('employee')->whereNotIn('role', ['admin', 'hr']);
                 break;
             case 'active':
                 $query->whereHas('employee', function($q) {

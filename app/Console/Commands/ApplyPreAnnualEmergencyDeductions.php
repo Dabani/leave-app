@@ -16,7 +16,7 @@ class ApplyPreAnnualEmergencyDeductions extends Command
             ->where('pre_annual_emergency_leave', '>', 0)
             ->whereNotNull('hire_date')
             ->get()
-            ->filter(fn($e) => $e->isAnnualLeaveEligible());
+            ->filter(fn($e) => $e->isEligibleForAnnualLeave());
 
         foreach ($affected as $employee) {
             $employee->applyPreAnnualEmergencyDeduction();

@@ -11,7 +11,7 @@ class AssessorMiddleware
     {
         $user = $request->user();
 
-        if (!$user || !in_array($user->role, ['assessor', 'managing_partner', 'admin'])) {
+        if (!$user || !in_array($user->role, ['assessor', 'managing_partner', 'admin', 'hr'])) {
             abort(403, 'Access denied. Assessor role required.');
         }
 

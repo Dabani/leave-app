@@ -80,7 +80,7 @@ class Employee extends Model
         $hireDate = Carbon::parse($this->hire_date);
         $now = Carbon::now();
 
-        return $hireDate->diffInYears($now, true);
+        return (float) abs($hireDate->diffInYears($now));
     }
 
     public function getMonthsOfService(): int
@@ -90,7 +90,7 @@ class Employee extends Model
         }
 
         $hireDate = Carbon::parse($this->hire_date);
-        return $hireDate->diffInMonths(Carbon::now());
+        return (int) floor(abs($hireDate->diffInMonths(Carbon::now())));
     }
 
     // NOTE: Your existing method is named isEligibleForAnnualLeave().
@@ -248,10 +248,12 @@ class Employee extends Model
 
     public function getTotalLeavesThisYear(): int
     {
-        return $this->leaveRequests()
+        // Portable across MySQL / SQLite: compute in PHP rather than DATEDIFF().
+        return (int) $this->leaveRequests()
             ->where('status', 'Approved')
-            ->whereYear('leave_from', $this->leave_year)
-            ->sum(\DB::raw('DATEDIFF(leave_to, leave_from) + 1'));
+            ->whereYear('leave_from', $this->leave_year ?? date('Y'))
+            ->get(['leave_from', 'leave_to'])
+            ->sum(fn ($r) => $r->leave_from->diffInDays($r->leave_to) + 1);
     }
 
     public function getLeaveBalance(string $leaveType): int

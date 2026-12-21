@@ -30,7 +30,7 @@ class LeaveCalendarController extends Controller
         // Get ONLY the current user's own pending and approved leaves
         // These dates should be blocked because user cannot have overlapping leaves
         $userLeaves = LeaveRequest::where('employee_id', $currentUser->employee->id)
-            ->whereIn('status', ['pending', 'approved']) // Only pending/approved block the user
+            ->whereIn('status', ['Pending', 'Approved']) // Only pending/approved block the user
             ->where('leave_to', '>=', now()->subDays(7))
             ->select('id', 'leave_from', 'leave_to', 'leave_type', 'status')
             ->get();
@@ -43,7 +43,7 @@ class LeaveCalendarController extends Controller
                 'type' => $leave->leave_type,
                 'status' => $leave->status,
                 'leave_id' => $leave->id,
-                'reason' => 'You already have a ' . $leave->status . ' ' . $leave->leaveType . ' request for this period'
+                'reason' => 'You already have a ' . strtolower($leave->status) . ' ' . $leave->leave_type . ' request for this period'
             ];
         })->values()->toArray();
 
@@ -85,7 +85,7 @@ class LeaveCalendarController extends Controller
         // ===== 1. CHECK OWN CONFLICTS (BLOCKING) =====
         // These are actual conflicts - user cannot have overlapping leaves
         $ownConflicts = LeaveRequest::where('employee_id', $employee->id)
-            ->whereIn('status', ['pending', 'approved'])
+            ->whereIn('status', ['Pending', 'Approved'])
             ->where(function($query) use ($leaveFrom, $leaveTo) {
                 // Check for ANY overlap
                 $query->where(function($q) use ($leaveFrom, $leaveTo) {
@@ -131,7 +131,7 @@ class LeaveCalendarController extends Controller
             ->pluck('id');
 
         $departmentLeaves = LeaveRequest::whereIn('employee_id', $departmentEmployees)
-            ->whereIn('status', ['approved']) // Only count approved leaves for congestion
+            ->whereIn('status', ['Approved']) // Only count approved leaves for congestion
             ->where(function($query) use ($leaveFrom, $leaveTo) {
                 $query->whereBetween('leave_from', [$leaveFrom, $leaveTo])
                       ->orWhereBetween('leave_to', [$leaveFrom, $leaveTo])
@@ -215,7 +215,7 @@ class LeaveCalendarController extends Controller
 
         // Find who's on leave on this date
         $onLeave = LeaveRequest::whereIn('employee_id', $departmentEmployees->pluck('id'))
-            ->where('status', 'approved')
+            ->where('status', 'Approved')
             ->where('leave_from', '<=', $date)
             ->where('leave_to', '>=', $date)
             ->with('employee.user')

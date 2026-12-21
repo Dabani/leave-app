@@ -24,7 +24,7 @@ class EmployeeController extends Controller
     
         // Pending users (not yet approved as employees)
         $pendingUsers = User::whereDoesntHave('employee')
-            ->where('role', '!=', 'admin')
+            ->whereNotIn('role', ['admin', 'hr'])
             ->when($search, function($q) use ($search) {
                 $q->where(function($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
@@ -229,7 +229,7 @@ class EmployeeController extends Controller
     public function updateRole(Request $request, $id)
     {
         $request->validate([
-            'role'             => 'required|in:user,assessor,managing_partner,admin',
+            'role'             => 'required|in:user,assessor,managing_partner,hr,admin',
             'heads_department' => 'required_if:role,assessor|nullable|string',
         ]);
 

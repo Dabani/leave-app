@@ -143,6 +143,7 @@
 
     {{-- Enhanced Leave Request Card Component --}}
         @php
+        if (!function_exists('getLeaveRequestCard')) {
         function getLeaveRequestCard($request) {
             $totalDays = \Carbon\Carbon::parse($request->leave_from)->diffInDays(\Carbon\Carbon::parse($request->leave_to)) + 1;
             $workingDays = $request->working_days_count ?: $totalDays;
@@ -163,6 +164,7 @@
                 'is_first_attempt' => $request->is_first_attempt,
                 'is_out_of_period' => $request->is_out_of_recommended_period,
             ];
+        }
         }
         @endphp    
 

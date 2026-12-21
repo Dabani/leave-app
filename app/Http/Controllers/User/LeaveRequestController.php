@@ -20,10 +20,34 @@ class LeaveRequestController extends Controller
         $this->validationService = $validationService;
     }
 
+    /**
+     * Resolve the authenticated user's employee record or fail with a clean
+     * 404 instead of a "call to a member function on null" 500 error
+     * (admins / newly registered users have no employee record).
+     */
+    protected function currentEmployee(): \App\Models\Employee
+    {
+        $employee = auth()->user()?->employee;
+        abort_if(!$employee, 404, 'Employee record not found. Please contact the administrator.');
+
+        return $employee;
+    }
+
+    /** Leave request detail page (route leave-request.show had no controller method => 500). */
+    public function show(string $id)
+    {
+        $leaveRequest = \App\Models\LeaveRequest::with(['employee.user', 'comments.user', 'assessor', 'mpReviewer'])
+            ->findOrFail($id);
+
+        $this->authorize('view', $leaveRequest);
+
+        return view('user.leave-request.show', compact('leaveRequest'));
+    }
+
     public function create()
     {
         $employee = auth()->user()->employee;
-        
+
         if (!$employee) {
             return redirect()->route('dashboard')
                 ->with('error', 'Employee record not found. Please contact administrator.');
@@ -45,6 +69,10 @@ class LeaveRequestController extends Controller
         }
 
         $data = $request->validated();
+
+        // leave_requests.reason is NOT NULL in the live schema, while the form
+        // allows it to be empty (ConvertEmptyStringsToNull turns '' into null).
+        $data['reason'] = $data['reason'] ?? '';
 
         // Handle medical certificate upload
         if ($request->hasFile('medical_certificate')) {
@@ -79,7 +107,7 @@ class LeaveRequestController extends Controller
         }
 
         // Ensure status is set to pending
-        $data['status'] = 'pending';
+        $data['status'] = 'Pending';
 
         // Create leave request
         $leaveRequest = $employee->leaveRequests()->create($data);
@@ -103,7 +131,7 @@ class LeaveRequestController extends Controller
             ];
 
             Mail::to($employee->user->email)->send(new LeaveRequestSubmission($mailData));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::warning('Failed to send leave submission email: ' . $e->getMessage());
         }
 
@@ -119,7 +147,7 @@ class LeaveRequestController extends Controller
     
     public function edit(string $id)
     {
-        $employee = auth()->user()->employee;
+        $employee = $this->currentEmployee();
         $leaveRequest = $employee->leaveRequests()->findOrFail($id);
         
         // Only allow editing if status is pending
@@ -137,10 +165,17 @@ class LeaveRequestController extends Controller
 
     public function update(UpdateLeaveRequestRequest $request, string $id)
     {
-        $employee = auth()->user()->employee;
+        $employee = $this->currentEmployee();
         $leaveRequest = $employee->leaveRequests()->findOrFail($id);
 
+        // Only pending requests can be changed (edit() enforced this, update() did not)
+        if (strtolower($leaveRequest->status) !== 'pending') {
+            return redirect()->route('dashboard')
+                ->with('error', 'Only pending leave requests can be edited.');
+        }
+
         $data = $request->validated();
+        $data['reason'] = $data['reason'] ?? '';
 
         // Handle medical certificate upload
         if ($request->hasFile('medical_certificate')) {
@@ -177,12 +212,19 @@ class LeaveRequestController extends Controller
         $originalLeaveType = $data['leave_type'];
         $data['leave_type'] = $this->validationService->autoConvertLeaveType($data['leave_type'], $totalDays);
 
-        // Reset status to pending if dates or type changed
+        // isDirty() on a freshly loaded model is always false; fill() first so a
+        // change of dates/type really resets the assessment chain.
+        $leaveRequest->fill($data);
         if ($leaveRequest->isDirty(['leave_from', 'leave_to', 'leave_type'])) {
-            $data['status'] = 'pending';
+            $leaveRequest->status            = 'Pending';
+            $leaveRequest->assessment_status = null;
+            $leaveRequest->assessed_by       = null;
+            $leaveRequest->assessed_at       = null;
+            $leaveRequest->mp_status         = null;
+            $leaveRequest->mp_reviewed_by    = null;
+            $leaveRequest->mp_reviewed_at    = null;
         }
-
-        $leaveRequest->update($data);
+        $leaveRequest->save();
 
         $successMessage = 'Leave request updated successfully.';
         
@@ -195,7 +237,7 @@ class LeaveRequestController extends Controller
 
     public function destroy(string $id): \Illuminate\Http\RedirectResponse
     {
-        $employee = auth()->user()->employee;
+        $employee = $this->currentEmployee();
         $leaveRequest = $employee->leaveRequests()->findOrFail($id);
 
         // Delete medical certificate if exists

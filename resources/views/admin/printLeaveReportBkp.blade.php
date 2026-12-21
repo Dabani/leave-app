@@ -404,7 +404,7 @@
     <!-- Statistics Summary -->
     <div class="statistics avoid-break">
         <div class="stat-card pending">
-            <div class="number">{{ $leaveRequests->where('status', 'pending')->count() }}</div>
+            <div class="number">{{ $leaveRequests->where('status', 'Pending')->count() }}</div>
             <div class="label">Pending</div>
         </div>
         <div class="stat-card approved">
@@ -423,7 +423,7 @@
 
     <!-- Pending Requests -->
     @php
-        $pendingRequests = $leaveRequests->where('status', 'pending')->values();
+        $pendingRequests = $leaveRequests->where('status', 'Pending')->values();
         $approvedRequests = $leaveRequests->where('status', 'Approved')->values();
         $rejectedRequests = $leaveRequests->where('status', 'Rejected')->values();
     @endphp

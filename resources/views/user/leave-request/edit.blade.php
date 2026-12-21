@@ -32,7 +32,7 @@
             @endif
 
             {{-- Status Warning --}}
-            @if($leaveRequest->status != 'pending')
+            @if(strtolower($leaveRequest->status) !== 'pending')
                 <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-6" role="alert">
                     <div class="flex items-start">
                         <svg class="w-5 h-5 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">

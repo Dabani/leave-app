@@ -22,7 +22,7 @@
                         {{ $comment->user->name }}
                     </span>
                     <span class="text-xs px-1.5 py-0.5 rounded text-gray-500
-                        @if($comment->user->isAdmin()) bg-purple-100 text-purple-700
+                        @if($comment->user->isStaff()) bg-purple-100 text-purple-700
                         @elseif($comment->user->isAssessor()) bg-blue-100 text-blue-700
                         @elseif($comment->user->isManagingPartner()) bg-indigo-100 text-indigo-700
                         @else bg-gray-100 @endif">
