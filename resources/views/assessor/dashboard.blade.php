@@ -168,6 +168,10 @@
                                 @endif
 
                                 {{-- Action Buttons --}}
+                                <div class="flex flex-wrap items-center gap-2 mb-2">
+                                    <a href="{{ route('leave-request.show', $request->id) }}" class="text-xs text-indigo-600 hover:underline">Details</a>
+                                    <x-leave-archive-button :request="$request" />
+                                </div>
                                 <div class="flex flex-col gap-2">
                                     {{-- FIX 2: Distinguish between Admin applications (final approval) and HOD applications (needs admin after MP) --}}
                                     @if(auth()->user()->isManagingPartner() && in_array($request->employee->user->role, ['admin','hr']))

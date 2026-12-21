@@ -211,36 +211,12 @@ class LeaveManageController extends Controller
         DB::transaction(function () use ($leaveRequest) {
             $leaveRequest->status = 'Approved';
             $leaveRequest->save();
+            app(\App\Services\LeaveBalanceService::class)->apply($leaveRequest);
         });
 
-        $duration = $leaveRequest->working_days_count ?: 
-                    Carbon::parse($leaveRequest->leave_from)->diffInDays(Carbon::parse($leaveRequest->leave_to)) + 1;
-        
+        $duration = app(\App\Services\LeaveBalanceService::class)->duration($leaveRequest);
+
         if ($employee) {
-            $leaveTypeMap = [
-                'Casual Leave' => 'casual_leave',
-                'Sick Leave' => 'sick_leave',
-                'Emergency Leave' => 'emergency_leave',
-                'Study Leave' => 'study_leave',
-                'Maternity Leave' => 'maternity_leave',
-                'Paternity Leave' => 'paternity_leave',
-                'Annual Leave' => 'annual_leave',
-                'Without Pay' => 'without_pay_leave',
-            ];
-
-            $field = $leaveTypeMap[$leaveRequest->leave_type] ?? null;
-            
-            if ($field && DB::getSchemaBuilder()->hasColumn('employees', $field)) {
-                $employee->$field += $duration;
-            }
-
-            $employee->total_leave += $duration;
-            
-            if ($leaveRequest->leave_type === 'Annual Leave') {
-                $employee->recordAnnualLeave($leaveRequest->id, $leaveRequest->working_days_count);
-            }
-            
-            $employee->save();
 
             // Send email notification
             try {

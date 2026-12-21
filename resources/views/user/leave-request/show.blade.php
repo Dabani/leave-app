@@ -52,8 +52,9 @@
                 <x-leave-comments :leaveRequest="$leaveRequest" />
             </div>
 
-            <div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <a href="{{ url()->previous() }}" class="text-sm text-indigo-600 hover:underline">&larr; Back</a>
+                <x-leave-archive-button :request="$leaveRequest" />
             </div>
         </div>
     </div>

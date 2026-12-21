@@ -46,6 +46,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/leave-request/{id}/edit', [LeaveRequestController::class, 'edit'])->name('leave-request.edit');
     Route::put('/leave-request/{id}', [LeaveRequestController::class, 'update'])->name('leave-request.update');
     Route::delete('/leave-request/{id}', [LeaveRequestController::class, 'destroy'])->name('leave-request.destroy');
+    // Soft delete within the caller's authority (employee-pending, HOD, MP, HR, admin); policy decides
+    Route::post('/leave-requests/{id}/archive', [\App\Http\Controllers\LeaveArchiveController::class, 'archive'])->name('leave-request.archive');
 
     // Comments on own leave requests
     Route::post('/leave-request/{id}/comment', [LeaveCommentController::class, 'store'])->name('leave-comment.store');
@@ -103,6 +105,8 @@ Route::middleware(['auth', 'verified', 'staff'])->group(function () {
     Route::post('/admin/reject-leave/{id}',  [LeaveManageController::class, 'rejectLeave'])->name('admin.reject-leave');
     Route::post('/admin/restore-leave/{id}', [LeaveManageController::class, 'restoreLeave'])->name('admin.restore-leave');
     Route::post('/admin/leave/{id}/comment', [LeaveCommentController::class, 'store'])->name('admin.comment');
+    Route::get('/admin/leave-archive', [\App\Http\Controllers\LeaveArchiveController::class, 'index'])->name('admin.leave-archive');
+    Route::post('/admin/leave-archive/{id}/restore', [\App\Http\Controllers\LeaveArchiveController::class, 'restore'])->name('admin.leave-archive.restore');
     Route::get('/admin/export-leave-requests', [LeaveManageController::class, 'exportToExcel'])->name('admin.export-leave-requests');
     Route::get('/admin/print-leave-report', [LeaveManageController::class, 'printReport'])->name('admin.print-leave-report');
     Route::get('/admin/department-report/{department}', [LeaveManageController::class, 'departmentReport'])->name('admin.department-report');

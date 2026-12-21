@@ -4,13 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany; 
 use Carbon\Carbon;
 
 class LeaveRequest extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table      = 'leave_requests';
     protected $primaryKey = 'id';
@@ -98,6 +99,11 @@ class LeaveRequest extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(LeaveComment::class)->orderBy('created_at', 'asc');
+    }
+
+    public function deleter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
     }
 
     // =========================================================================
@@ -201,6 +207,12 @@ class LeaveRequest extends Model
     protected static function boot()
     {
         parent::boot();
+
+        // Hard deletion of leave applications is prohibited: removed applications must stay
+        // traceable. Use App\Services\LeaveArchiveService (soft delete) instead.
+        static::forceDeleting(function () {
+            throw new \LogicException('Leave requests cannot be permanently deleted; archive them instead.');
+        });
 
         static::creating(function ($leaveRequest) {
             $leaveRequest->working_days_count = $leaveRequest->calculateWorkingDays();

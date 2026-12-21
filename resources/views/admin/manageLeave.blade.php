@@ -275,6 +275,10 @@
                     @endif
 
                     {{-- Admin Actions --}}
+                    <div class="flex flex-wrap items-center gap-2 mt-3">
+                        <a href="{{ route('leave-request.show', $request->id) }}" class="text-xs text-indigo-600 hover:underline">Details</a>
+                        <x-leave-archive-button :request="$request" />
+                    </div>
                     <div class="flex gap-2 mt-3">
                         <form action="{{ route('admin.approve-leave', $request->id) }}" method="POST" class="flex-1">
                             @csrf

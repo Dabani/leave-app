@@ -340,12 +340,20 @@ class AssessorController extends Controller
             'This is not an admin leave request.'
         );
 
+        if (strtolower($leaveRequest->status) !== 'pending') {
+            return redirect()->back()->with('error', 'Only pending requests can be approved.');
+        }
+
         // MP approval for admin is FINAL - no further admin approval needed
         $leaveRequest->mp_status = 'mp_approved';
         $leaveRequest->status = 'Approved';  // Final approval
         $leaveRequest->mp_reviewed_by = $user->id;
         $leaveRequest->mp_reviewed_at = now();
-        $leaveRequest->save();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($leaveRequest) {
+            $leaveRequest->save();
+            // final approval must also move the employee's balances (it did not before)
+            app(\App\Services\LeaveBalanceService::class)->apply($leaveRequest);
+        });
 
         if ($request->filled('comment')) {
             \App\Models\LeaveComment::create([

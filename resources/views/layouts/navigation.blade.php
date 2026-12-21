@@ -45,6 +45,9 @@
                         <x-nav-link :href="route('admin.manage-leave')" :active="request()->routeIs('admin.manage-leave')">
                             {{ __('Manage Leave') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.leave-archive')" :active="request()->routeIs('admin.leave-archive')">
+                            {{ __('Deleted') }}
+                        </x-nav-link>
                     @endif
 
                     {{-- Assessor / Managing Partner dashboard link --}}
@@ -229,6 +232,9 @@
 
                 <x-responsive-nav-link :href="route('admin.manage-leave')" :active="request()->routeIs('admin.manage-leave')">
                     {{ __('Manage Leave') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.leave-archive')" :active="request()->routeIs('admin.leave-archive')">
+                    {{ __('Deleted') }}
                 </x-responsive-nav-link>
 
                 {{-- Admin Profile Link in Mobile --}}

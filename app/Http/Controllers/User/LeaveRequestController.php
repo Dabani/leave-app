@@ -235,23 +235,20 @@ class LeaveRequestController extends Controller
         return redirect()->route('dashboard')->with('success', $successMessage);
     }
 
+    /**
+     * Employee cancels their own pending request. The record is soft deleted (kept for audit);
+     * attachments are kept as well. Approved/rejected requests can only be removed by staff.
+     */
     public function destroy(string $id): \Illuminate\Http\RedirectResponse
     {
         $employee = $this->currentEmployee();
         $leaveRequest = $employee->leaveRequests()->findOrFail($id);
 
-        // Delete medical certificate if exists
-        if ($leaveRequest->medical_certificate && Storage::disk('public')->exists($leaveRequest->medical_certificate)) {
-            Storage::disk('public')->delete($leaveRequest->medical_certificate);
-        }
+        $this->authorize('archive', $leaveRequest);
 
-        // Delete supporting document if exists
-        if ($leaveRequest->supporting_document && Storage::disk('public')->exists($leaveRequest->supporting_document)) {
-            Storage::disk('public')->delete($leaveRequest->supporting_document);
-        }
+        app(\App\Services\LeaveArchiveService::class)
+            ->archive($leaveRequest, auth()->user(), 'Cancelled by the employee');
 
-        $leaveRequest->delete();
-
-        return redirect()->route('dashboard')->with('success', 'Leave request deleted successfully.');
+        return redirect()->route('dashboard')->with('success', 'Leave request cancelled successfully.');
     }
 }
